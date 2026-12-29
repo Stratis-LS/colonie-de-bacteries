@@ -1,0 +1,409 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{lmodern,microtype}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx,xcolor,caption,booktabs,listings}
+\usepackage[hidelinks]{hyperref}
+
+\newtheorem{proposition}{Proposition}[section]
+\newtheorem{theoreme}[proposition]{Théorème}
+\theoremstyle{remark}
+\newtheorem*{remarque}{Remarque}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\PP}{\mathbb{P}}
+\newcommand{\Var}{\mathrm{Var}}
+
+% ---------- IMAGES ----------
+
+\newcommand{\image}[4]{%
+  \begin{figure}[htbp]\centering
+  \IfFileExists{figures/#1}%
+    {\includegraphics[width=0.85\linewidth,height=#2,keepaspectratio]{figures/#1}}%
+    {\fcolorbox{gray}{gray!10}{\parbox[c][#2][c]{0.82\linewidth}{\centering
+       \textcolor{gray}{Emplacement image : \texttt{figures/\detokenize{#1}}}}}}
+  \caption{#3}\label{#4}
+  \end{figure}}
+
+% ---------- CODE ----------
+\lstset{language=Python,basicstyle=\ttfamily\footnotesize,breaklines=true,
+  frame=single,numbers=left,numberstyle=\tiny\color{gray},
+  keywordstyle=\color{blue},commentstyle=\color{green!45!black},
+  stringstyle=\color{red!60!black},showstringspaces=false,
+  inputencoding=utf8,extendedchars=true,
+  literate={é}{{\'e}}1 {è}{{\`e}}1 {ê}{{\^e}}1 {à}{{\`a}}1 {â}{{\^a}}1
+           {ç}{{\c c}}1 {î}{{\^i}}1 {ï}{{\"i}}1 {ô}{{\^o}}1 {û}{{\^u}}1
+           {ù}{{\`u}}1 {É}{{\'E}}1 {À}{{\`A}}1}
+\newcommand{\script}[1]{%
+  \subsection*{\texttt{\detokenize{#1}}}
+  \IfFileExists{src/#1}{\lstinputlisting{src/#1}}%
+  {\fbox{\parbox[c][2cm][c]{0.95\linewidth}{\centering Code à ajouter :
+    \texttt{src/\detokenize{#1}}}}}}
+
+\begin{document}
+
+% ==================== PAGE DE GARDE ====================
+\begin{titlepage}
+	\centering
+	
+	% 1. Logo en haut de page
+	\includegraphics[width=4.5cm]{logo.png}\par
+	\vspace{0.6cm}
+	
+	{\large \textbf{Université Côte d'Azur}\par}
+	\vspace{0.2cm}
+	{\large Master 1 Ingénierie Mathématique \textbar\ 2026--2027\par}
+	
+	% Espacement fixe réduit au lieu de \vfill
+	\vspace{2cm}
+	
+	% 2. Bloc titre
+	\rule{\linewidth}{0.8pt}\par\vspace{0.6cm}
+	{\huge\bfseries Modélisation stochastique de la croissance\\[0.3cm]
+		d'une colonie de bactéries\par}
+	\vspace{0.6cm}\rule{\linewidth}{0.8pt}\par
+	\vspace{1cm}
+	{\Large Rapport de projet MCMC\par}
+	
+	% Garde ce \vfill pour maintenir les auteurs en bas de page
+	\vfill
+	
+	% 3. Auteurs et encadrant
+\begin{minipage}[t]{0.48\linewidth}
+	\raggedright
+	\begin{tabular}[t]{@{}l@{}}
+		\textbf{Auteurs :}\\[0.15cm]
+		\hspace{0.3cm}Lucas Scotto\\
+		\hspace{0.3cm}Fatima-Zohra Boualem\\
+		\hspace{0.3cm}Arthur Sanchez
+	\end{tabular}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\linewidth}
+	\raggedleft
+	\begin{tabular}[t]{@{}l@{}}
+		\textbf{Encadrant :}\\[0.15cm]
+		\hspace{0.3cm}Lucas Babet
+	\end{tabular}
+\end{minipage}
+	
+	
+	\vspace{1.2cm}
+	
+	% 4. Lien du dépôt
+	{\small \textbf{Code source :} \url{https://github.com/Stratis-LS/colonie-de-bacteries}\par}
+	
+\end{titlepage}
+
+\pagenumbering{roman}
+\tableofcontents
+\clearpage
+\pagenumbering{arabic}
+
+% ==================== INTRODUCTION ====================
+\section*{Introduction}
+\addcontentsline{toc}{section}{Introduction}
+La croissance d'une colonie de bactéries repose sur deux mécanismes : la croissance individuelle des cellules et leur multiplication par division. Les instants de division présentent un caractère aléatoire, ce qui fait des processus stochastiques un outil naturel pour décrire cette dynamique~\cite{sujet}.
+
+Nous étudions un modèle simplifié : la masse de chaque cellule croît linéairement à vitesse $1$ ; après une durée de loi exponentielle de paramètre $\lambda>0$, la cellule se divise en deux filles de masses égales, qui évoluent ensuite indépendamment selon le même mécanisme. L'hypothèse de croissance linéaire est une simplification : des mesures sur \emph{E.~coli} indiquent une croissance individuelle plutôt exponentielle~\cite{wang}.
+
+Nos principaux résultats sont les suivants :
+\begin{itemize}
+\item la masse d'une lignée juste après la $n$-ième division converge en loi vers $X_\infty=\sum_{k\ge1}2^{-k}E_k$, les $E_k$ étant i.i.d.\ de loi $\mathcal E(\lambda)$ ;
+\item le nombre de cellules $Z_t$ croît exponentiellement : $e^{-\lambda t}Z_t\to W\sim\mathcal E(1)$ presque sûrement ;
+\item la masse moyenne par cellule de la colonie tend vers $1/\lambda$, alors que la masse moyenne d'une lignée suivie au cours du temps tend vers $2/\lambda$ ;
+\item la condition initiale est oubliée exponentiellement vite : $\E|X_t-Y_t|=|x-y|\,e^{-\lambda t/2}$ pour deux cellules couplées.
+\end{itemize}
+La partie~\ref{sec:modele} présente le modèle, la partie~\ref{sec:couplage} le couplage et la partie~\ref{sec:simu} les simulations en Python. La partie~\ref{sec:ouverture} propose des modèles plus réalistes.
+
+% ==================== PARTIE 1 ====================
+\clearpage
+\section{Le modèle simple : masse cellulaire et population}\label{sec:modele}
+\subsection{Dynamique de la masse d'une lignée}
+On suit une seule lignée : à chaque division, on ne conserve qu'une des deux filles. Soient $(E_n)_{n\ge1}$ i.i.d.\ de loi $\mathcal E(\lambda)$, $T_0=0$, $T_n=E_1+\dots+E_n$ et $X_0=x>0$. La masse $X_t$ vérifie
+\begin{equation}
+X_t=X_{T_n}+(t-T_n)\ \text{ si } T_n\le t<T_{n+1},\qquad X_{T_{n+1}}=\tfrac12\big(X_{T_n}+E_{n+1}\big).
+\end{equation}
+Le processus $(X_t)$ est déterministe entre des sauts aléatoires : c'est un processus de Markov déterministe par morceaux~, de générateur
+\begin{equation}
+\mathcal Lf(x)=f'(x)+\lambda\big(f(x/2)-f(x)\big).
+\end{equation}
+Il apparaît aussi dans la modélisation du protocole TCP~\cite{chafai}.
+
+\subsection{Masse juste après division}
+Notons $X_n=X_{T_n}$. La suite $(X_n)$ est une chaîne de Markov et, par récurrence,
+\begin{equation}\label{eq:explicite}
+X_n=2^{-n}x+\sum_{k=1}^{n}2^{-(n-k+1)}E_k .
+\end{equation}
+
+\begin{theoreme}
+La suite $(X_n)$ converge en loi vers $X_\infty=\sum_{k\ge1}2^{-k}E_k$, de loi $\mu$, et
+\[\E[X_\infty]=\frac1\lambda,\quad \Var(X_\infty)=\frac{1}{3\lambda^2},\quad \E\big[e^{-sX_\infty}\big]=\prod_{k\ge1}\frac{\lambda}{\lambda+s\,2^{-k}}\quad(s\ge0).\]
+\end{theoreme}
+\begin{proof}
+Les $E_k$ étant i.i.d., on peut renverser leur ordre : $X_n$ a la même loi que $2^{-n}x+\sum_{k=1}^n2^{-k}E_k$. Cette dernière somme converge presque sûrement (série à termes positifs d'espérance finie), d'où la convergence en loi. Les moments et la transformée de Laplace s'obtiennent par linéarité et indépendance, avec $\sum_{k\ge1}2^{-k}=1$ et $\sum_{k\ge1}4^{-k}=1/3$.
+\end{proof}
+\begin{remarque}
+La convergence a lieu en loi seulement : $X_{n+1}=(X_n+E_{n+1})/2$ reçoit à chaque étape un nouvel aléa et ne converge pas presque sûrement. À $n$ fixé,
+$\E[X_n]=2^{-n}x+(1-2^{-n})/\lambda$ et $\Var(X_n)=(1-4^{-n})/(3\lambda^2)$.
+\end{remarque}
+
+\begin{proposition}[Loi des grands nombres]
+Presque sûrement, $\displaystyle\frac1n\sum_{k=1}^nX_k\xrightarrow[n\to\infty]{}\frac1\lambda$.
+\end{proposition}
+\begin{proof}
+En sommant les relations $2X_k=X_{k-1}+E_k$, on obtient $\sum_{k=1}^nX_k=x-X_n+\sum_{k=1}^nE_k$. La loi des grands nombres donne $\frac1n\sum E_k\to1/\lambda$. De plus, $X_n\le x+\max_{k\le n}E_k$ et le lemme de Borel--Cantelli assure que $\max_{k\le n}E_k/n\to0$ p.s.
+\end{proof}
+
+\subsection{Masse à un instant fixé}
+En appliquant $\mathcal L$ à $f(x)=x$, $m(t)=\E[X_t]$ vérifie $m'(t)=1-\frac\lambda2 m(t)$, donc
+\begin{equation}
+\E[X_t]=\frac2\lambda+\Big(x-\frac2\lambda\Big)e^{-\lambda t/2}.
+\end{equation}
+La loi invariante $\pi$ de $(X_t)$ est celle de $X_\infty+E$, avec $E\sim\mathcal E(\lambda)$ indépendante de $X_\infty$ : sa transformée de Laplace $\varphi$ vérifie bien $\varphi(s)=\frac{\lambda}{\lambda+s}\varphi(s/2)$. Sa moyenne vaut $2/\lambda$ et sa variance $4/(3\lambda^2)$. La différence avec $\mu$ vient du moment d'observation : à un instant fixé, la cellule a en moyenne grandi de $1/\lambda$ depuis sa dernière division (en régime stationnaire).
+
+\subsection{Taille de la population}
+Soit $Z_t$ le nombre de cellules et $N_t=Z_t-1$ le nombre de divisions avant $t$, en partant d'une cellule. Lorsqu'il y a $n$ cellules, la prochaine division survient après une durée de loi $\mathcal E(n\lambda)$, minimum de $n$ exponentielles indépendantes : $(Z_t)$ est un processus de Yule.
+
+\begin{theoreme}
+Pour tout $t\ge0$, $Z_t$ suit la loi géométrique de paramètre $e^{-\lambda t}$ : $\PP(Z_t=n)=e^{-\lambda t}(1-e^{-\lambda t})^{n-1}$, $n\ge1$. Ainsi
+\[\E[N_t]=e^{\lambda t}-1,\qquad\Var(N_t)=e^{2\lambda t}-e^{\lambda t}.\]
+De plus, $e^{-\lambda t}Z_t\to W$ presque sûrement et dans $L^2$, où $W\sim\mathcal E(1)$.
+\end{theoreme}
+\begin{proof}
+Les probabilités $p_n(t)=\PP(Z_t=n)$ vérifient $p_n'=\lambda(n-1)p_{n-1}-\lambda n\,p_n$ avec $p_n(0)=\mathbf 1_{n=1}$, équations résolues par la loi géométrique annoncée. Le processus $e^{-\lambda t}Z_t$ est une martingale positive bornée dans $L^2$, donc convergente. La loi limite vient de $\PP(e^{-\lambda t}Z_t>u)=(1-e^{-\lambda t})^{\lfloor ue^{\lambda t}\rfloor}\to e^{-u}$.
+\end{proof}
+La limite $W$ est \emph{aléatoire} : les premières divisions déterminent durablement la taille de la colonie. Le temps $\tau_n$ nécessaire pour atteindre $n$ cellules est une somme d'exponentielles indépendantes de paramètres $k\lambda$, d'où
+\[\E[\tau_n]=\frac1\lambda\sum_{k=1}^{n-1}\frac1k\sim\frac{\ln n}{\lambda},\qquad\Var(\tau_n)=\frac1{\lambda^2}\sum_{k=1}^{n-1}\frac1{k^2}.\]
+
+\subsection{Masse totale de la colonie}
+La division conserve la masse et chaque cellule grandit à vitesse $1$. La masse totale $M_t$ vérifie donc exactement
+\begin{equation}\label{eq:masse}
+M_t=x+\int_0^tZ_s\,ds,\qquad \E[M_t]=x+\frac{e^{\lambda t}-1}{\lambda}.
+\end{equation}
+Comme $e^{-\lambda t}Z_t\to W>0$, on en déduit $e^{-\lambda t}M_t\to W/\lambda$, puis
+\[\frac{M_t}{Z_t}\xrightarrow[t\to\infty]{\text{p.s.}}\frac1\lambda .\]
+
+\paragraph{Lignée et colonie.}
+
+La limite $1/\lambda$ diffère de la moyenne $2/\lambda$ d'une lignée.
+La formule \emph{many-to-one} permet d'expliquer cette
+différence. En notant $X_t^u$ la masse de la cellule $u$ à l'instant $t$,
+on a
+\begin{equation}
+	\mathbb{E}\left[\sum_u f(X_t^u)\right]
+	= e^{\lambda t}\,
+	\mathbb{E}\left[f(\widetilde X_t)\right],
+	\label{eq:many-to-one}
+\end{equation}
+où $\widetilde X$ suit la même dynamique, mais avec un taux de division
+égal à $2\lambda$.
+
+Cette identité se justifie en remarquant que les deux membres vérifient
+la même équation d'évolution :
+\begin{equation}
+	\frac{\mathrm{d}}{\mathrm{d}t}m_t(f)
+	=
+	m_t\left(
+	f' + \lambda\bigl(2f(\,\cdot/2)-f\bigr)
+	\right),
+	\qquad
+	m_0(f)=f(x),
+	\label{eq:evolution-m}
+\end{equation}
+où
+\[
+m_t(f)
+=
+\mathbb{E}\left[\sum_u f(X_t^u)\right].
+\]
+
+Une cellule tirée au hasard dans la colonie a ainsi tendance à provenir
+d'une lignée qui s'est davantage divisée. Sa masse est donc plus faible :
+sa moyenne limite vaut $2/(2\lambda)=1/\lambda$.
+
+% ==================== PARTIE 2 ====================
+\clearpage
+\section{Couplage et oubli de la condition initiale}\label{sec:couplage}
+\subsection{Principe}
+Coupler deux processus consiste à les construire sur le même espace de probabilité, ici avec la même source d'aléa. On considère deux lignées $(X_t)$ et $(Y_t)$, de masses initiales $x\ne y$, qui se divisent \emph{aux mêmes instants} $T_n$. Chacune a, prise séparément, la loi du modèle de la partie~\ref{sec:modele}.
+
+\subsection{Contraction exponentielle}
+Soit $C_t$ le nombre de divisions de la lignée dans $[0,t]$ ; $C_t$ suit la loi de Poisson de paramètre $\lambda t$.
+\begin{theoreme}
+Pour tout $t\ge0$,
+\[|X_t-Y_t|=|x-y|\,2^{-C_t}\qquad\text{et}\qquad\E|X_t-Y_t|=|x-y|\,e^{-\lambda t/2}.\]
+\end{theoreme}
+\begin{proof}
+Entre deux divisions, $X$ et $Y$ ont la même pente : leur différence est constante. À chaque division, elle est divisée par $2$, d'où la première égalité. La seconde découle de la fonction génératrice de la loi de Poisson : $\E[2^{-C_t}]=e^{\lambda t(1/2-1)}$.
+\end{proof}
+
+\subsection{Conséquences}
+\paragraph{Convergence vers l'équilibre.} Prenons $Y_0$ de loi $\pi$, indépendante des instants de division : $Y_t$ reste de loi $\pi$. La distance de Wasserstein d'ordre $1$ vérifie alors
+\[W_1\big(\mathcal Loi(X_t),\pi\big)\le\E|X_t-Y_t|\le e^{-\lambda t/2}\int|x-y|\,\pi(dy)\le\Big(x+\frac2\lambda\Big)e^{-\lambda t/2}.\]
+La masse converge donc en loi vers $\pi$, à vitesse exponentielle, quelle que soit la masse initiale. Le cas de la variation totale demande un couplage plus fin.
+
+\paragraph{Vitesse typique et vitesse moyenne.} Comme $C_t/t\to\lambda$ p.s., on a $\frac1t\ln|X_t-Y_t|\to-\lambda\ln2\approx-0{,}69\,\lambda$. Une trajectoire typique converge ainsi plus vite que l'espérance, en $e^{-0{,}5\lambda t}$ : la moyenne est portée par les rares trajectoires qui se divisent peu.
+
+\paragraph{Chaîne après division.} De même, $|X_n-Y_n|=2^{-n}|x-y|$, ce que l'on lit directement sur~\eqref{eq:explicite}.
+
+% ==================== PARTIE 3 ====================
+\clearpage
+\section{Simulations numériques}\label{sec:simu}
+Les simulations sont réalisées en Python avec NumPy et Matplotlib, avec $\lambda=1$ et la graine $2026$. Les scripts figurent en annexe.
+Les méthodes de Monte-Carlo employées suivent le cours~\cite{poly} ; le code
+utilise NumPy~\cite{numpy} et Matplotlib~\cite{mpl}.
+
+\subsection{Trajectoire et loi limite}
+La trajectoire est simulée de manière exacte, en tirant les durées entre divisions. La figure~\ref{fig:traj} montre une croissance de pente $1$ interrompue par des divisions par deux.
+\image{trajectoire.png}{5cm}{Masse d'une lignée au cours du temps ($x=1$).}{fig:traj}
+
+Pour approcher $\mu$, on simule $10^5$ réalisations de $\sum_{k=1}^{32}2^{-k}E_k$. L'erreur de troncature moyenne, $2^{-32}/\lambda$, est négligeable. Les moments empiriques sont à comparer aux valeurs théoriques $\E[X_\infty]=1$ et $\Var(X_\infty)=1/3$.
+\image{loi_limite.png}{5cm}{Histogramme approchant la loi limite $\mu$.}{fig:mu}
+\begin{table}[htbp]\centering
+\begin{tabular}{lcc}\toprule
+ & Théorie & Simulation\\\midrule
+Espérance & $1$ & $1.0005$\\
+Variance & $0{,}3333$ & $0.3358$\\\bottomrule
+\end{tabular}
+\caption{Moments de la loi limite.}
+\end{table}
+
+\subsection{Croissance de la colonie}
+Le nombre de divisions se simule en tirant, à l'étape $N$, une attente de loi $\mathcal E((N+1)\lambda)$.
+\image{colonie.png}{5cm}{Trajectoires du nombre de divisions $N_t$ sur deux horizons.}{fig:col}
+
+La moyenne sur $10^4$ réalisations est comparée à $e^{\lambda t}-1$. L'écart-type de $N_t$ étant du même ordre que sa moyenne, l'erreur relative de cet estimateur est d'environ $1/\sqrt{10^4}=1\,\%$.
+\image{esperance_divisions.png}{5cm}{Nombre moyen de divisions : simulation et théorie.}{fig:esp}
+
+\subsection{Masse totale}
+On simule toute la colonie : la cellule qui se divise est choisie
+uniformément. La figure~\ref{fig:masse} montre la masse totale sur une
+réalisation : sa croissance s'accélère à mesure que les cellules se
+multiplient, en accord avec $M_t=x+\int_0^t Z_s\,ds$.
+\image{masse_totale.png}{5cm}{Masse totale de la colonie sur une réalisation.}{fig:masse}
+
+La moyenne de $M_t$ sur 2000 réalisations confirme la formule~\eqref{eq:masse}.
+\image{esperance_masse.png}{5cm}{Masse totale moyenne et courbe théorique.}{fig:esp_masse}
+
+\subsection{Couplage}
+On prend $x=1$, $y=4$ et les mêmes instants de division. Les deux trajectoires se rapprochent à chaque division (figure~\ref{fig:couplage}) et, en échelle logarithmique, l'écart descend par paliers de hauteur $\ln 2$.
+\image{couplage_trajectoires.png}{5cm}{Deux lignées couplées.}{fig:couplage}
+\image{couplage_ecart.png}{4.5cm}{Écart $|X_t-Y_t|$ sur une réalisation.}{fig:ecart}
+
+Enfin, $\E|X_t-Y_t|$ est estimée sur $5000$ paires, avec un intervalle de confiance à $95\,\%$. L'erreur type relative croît comme $e^{\lambda t/8}/\sqrt{5000}$ environ : les grands temps sont les plus difficiles à estimer.
+\image{couplage_esperance.png}{5cm}{Estimation de Monte-Carlo et courbe $3e^{-\lambda t/2}$.}{fig:mc}
+
+% ==================== OUVERTURE ====================
+\clearpage
+\section{Ouverture : vers des modèles plus réalistes}\label{sec:ouverture}
+\subsection{Masse minimale de division}
+On impose qu'une cellule ne se divise que si sa masse atteint un seuil $k_{\min}$ : une division proposée sous ce seuil est ignorée. Le taux de division dépend alors de la masse, $\beta(x)=\lambda\,\mathbf 1_{x\ge k_{\min}}$. Le processus $Z_t$ n'est plus un processus de Yule. Dans le couplage, une cellule peut se diviser sans l'autre : l'identité de la partie~\ref{sec:couplage} n'est plus valable.
+\image{kmin_trajectoire.png}{4.5cm}{Trajectoire de la masse d'une cellule avec seuil $k_{\min}=1{,}5$.}{fig:kmin}
+\image{kmin_masse_totale.png}{4.5cm}{Masse totale de la colonie avec seuil $k_{\min}=1{,}5$.}{fig:kmin_masse}
+\image{kmin_couplage.png}{4.5cm}{Cellules couplées avec seuil $k_{\min}$ et écart $|X_t-Y_t|$.}{fig:kmin_couplage}
+
+\subsection{Ressources limitées, avec seuil}
+On conserve le seuil $k_{\min}$ et l'on ajoute un stock de ressource $R_t$, de valeur initiale $R_0$. La vitesse de croissance devient $\varphi(R_t)=R_t/(K_R+R_t)$ et le taux de division d'une cellule de masse $m$ vaut $\lambda\,\varphi(R_t)\,\mathbf 1_{m\ge k_{\min}}$. Une unité de masse consomme $c$ unités de ressource, donc
+\[c\,M_t+R_t=c\,x+R_0 .\]
+La masse totale est ainsi bornée par $x+R_0/c$. De plus, chaque fille naît avec une masse au moins égale à $k_{\min}/2$ : toute cellule pèse au moins $m_*=\min(x,k_{\min}/2)$, d'où $Z_t\le (x+R_0/c)/m_*$. La croissance exponentielle disparaît.
+\image{ressources.png}{4cm}{Ressources limitées avec seuil $k_{\min}$.}{fig:ress}
+
+\subsection{Durée de vie et recyclage}
+On ajoute enfin la mort des cellules. Chaque cellule est représentée par une structure contenant sa masse, son âge, sa durée de vie $D$ et son nombre de divisions. La durée $D$, tirée à la naissance, suit une loi Gamma de moyenne $\tau$ : contrairement à une loi exponentielle, elle rend la mort dépendante de l'âge. Lors d'une division, la cellule mère conserve son compteur d'âge et sa durée de vie ; la fille démarre à l'âge $0$. La mère meurt quand son âge atteint $D$.
+
+À la mort d'une cellule de masse $m$, la quantité $\eta\,c\,m$ redevient disponible pour les autres, avec $\eta\in[0,1]$. En notant $P_t$ la somme des masses des cellules mortes avant $t$, le bilan devient
+\[c\,M_t+R_t=c\,x+R_0-(1-\eta)\,c\,P_t .\]
+
+\begin{proposition}
+Si $\eta<1$, $c>0$ et $k_{\min}>0$, la colonie s'éteint presque sûrement.
+\end{proposition}
+\begin{proof}
+Toute cellule pèse au moins $m_*$, donc chaque mort retire définitivement au moins $(1-\eta)cm_*>0$ au bilan, qui reste positif. Le nombre total de morts est donc fini. Comme $Z_t$ est borné, le nombre de naissances l'est aussi. Chaque durée de vie étant finie, toutes les cellules finissent par mourir.
+\end{proof}
+
+Le recyclage retarde donc l'extinction sans l'empêcher. La simulation utilise un schéma en temps discret de pas $\Delta t=0{,}01$ : croissance, morts, puis divisions avec probabilité $1-e^{-\lambda\varphi(R_t)\Delta t}$. Les paramètres sont $\lambda=1$, $x=1$, $R_0=8$, $K_R=2$, $c=1$, $k_{\min}=1{,}5$, $\tau=4$ et $\eta=0{,}8$.
+\image{vie_recyclage.png}{4cm}{Seuil, durée de vie et recyclage : masse, ressource et effectif.}{fig:vie}
+
+\paragraph{Autre piste : divisions inégales.} Les filles reçoivent des fractions $U$ et $1-U$ de la masse, et l'on suit l'une des deux au hasard. Dans le modèle simple, la fraction suivie $\Theta$ vérifie $\E[\Theta]=1/2$ ; si les $\Theta$ sont indépendantes, on a encore $\E|X_t-Y_t|=|x-y|e^{-\lambda t/2}$, et la formule~\eqref{eq:masse} reste vraie.
+
+% ==================== CONCLUSION ====================
+\clearpage
+\section*{Conclusion}
+\addcontentsline{toc}{section}{Conclusion}
+Ce projet montre qu'un modèle très simple, une croissance linéaire et des
+divisions à des instants exponentiels, permet déjà des calculs explicites.
+À l'échelle d'une lignée, la masse juste après division converge en loi vers
+$X_\infty$, de moyenne $1/\lambda$. À l'échelle de la colonie, le nombre de
+cellules suit un processus de Yule et croît comme $We^{\lambda t}$, où la
+variable aléatoire $W$ garde la mémoire des premières divisions. La masse
+moyenne par cellule ($1/\lambda$) diffère de celle d'une lignée observée à un
+instant donné ($2/\lambda$) : suivre une lignée et échantillonner une
+population ne sont pas la même chose. Enfin, le couplage montre que la
+condition initiale est oubliée à vitesse exponentielle.
+
+Les simulations sont en accord avec la théorie. Les moments empiriques de la
+loi limite ($1{,}0005$ et $0{,}3358$) sont proches des valeurs attendues
+($1$ et $1/3$), et les courbes simulées du nombre moyen de divisions
+(figure~\ref{fig:esp}) et de l'écart moyen entre lignées couplées
+(figure~\ref{fig:mc}) se superposent aux courbes théoriques.
+
+Les extensions montrent l'effet d'hypothèses plus réalistes. Un seuil de
+division rompt l'identité exacte du couplage ; des ressources limitées
+arrêtent la croissance exponentielle ; la mort avec recyclage partiel conduit
+presque sûrement à l'extinction. Il resterait à étudier une croissance
+individuelle exponentielle, des divisions inégales simulées numériquement,
+ainsi que la probabilité de survie et le temps d'extinction en fonction des
+paramètres $\eta$, $\tau$ et $k_{\min}$.
+
+% ==================== BIBLIOGRAPHIE ====================
+\clearpage
+\phantomsection
+\addcontentsline{toc}{section}{Références}
+\begin{thebibliography}{9}
+	\bibitem{wang} P.~Wang et al., \og Robust growth of \emph{Escherichia coli}\fg, \emph{Current Biology}, 20(12), 1099--1103, 2010.
+	\bibitem{sujet} Agrégation externe de mathématiques, session 2019,
+	\emph{Épreuve de modélisation, option A : Probabilités et Statistiques}
+	(texte A01-public).
+	\bibitem{poly} R.~Diel et S.~Rubenthaler, \emph{Méthodes de Monte-Carlo et
+		chaînes de Markov}, Master~1, Université Côte d'Azur, version bêta du
+	3 décembre 2025.
+	\bibitem{chafai} D.~Chafaï, F.~Malrieu et K.~Paroux, \og On the long time
+	behavior of the TCP window size process\fg, \emph{Stochastic Processes and
+		their Applications}, 120(8), 1518--1534, 2010.
+	\bibitem{numpy} C.~R. Harris et al., \og Array programming with NumPy\fg,
+	\emph{Nature}, 585, 357--362, 2020.
+	\bibitem{mpl} J.~D. Hunter, \og Matplotlib: A 2D graphics environment\fg,
+	\emph{Computing in Science \& Engineering}, 9(3), 90--95, 2007.
+\end{thebibliography}
+
+% ==================== ANNEXES ====================
+\clearpage
+\appendix
+\section{Code Python}
+\script{Import.py}
+\script{TrajectoireMasse.py}
+\clearpage
+\script{VariableExponentielle.py}
+\clearpage
+\script{SimulationColonie.py}
+\clearpage
+\script{EsperanceDivision.py}
+\clearpage
+\script{MasseTotale.py}
+\clearpage
+\script{EsperanceMasseTotale.py}
+\clearpage
+\script{CouplageTrajectoire.py}
+\clearpage
+\script{CouplageEcartIdentite.py}
+\clearpage
+\script{CouplageEsperance.py}
+\clearpage
+\script{ModelisationKmin.py}
+\clearpage
+\script{MasseColonieRessource.py}
+\clearpage
+\script{ColonieRessourceVie.py}
+\end{document}
