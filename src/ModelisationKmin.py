@@ -1,6 +1,5 @@
 from Import import np, plt
 
-
 def _simuler_cellule_kmin(T, lam, X0, kmin, dt_attente=None):
   """Simule une cellule avec croissance linéaire (pente 1) et division par 2
   uniquement si la masse courante est >= kmin."""
@@ -181,7 +180,6 @@ def modelisations_avec_kmin(
       "colonie": (t_col, m_col),
       "couplage": (grille, X, Y),
   }
-
 
 if __name__ == "__main__":
   np.random.seed(2026)

@@ -98,7 +98,7 @@ if __name__ == "__main__":
       R0=R0,
       K_R=K_R,
       conso=conso,
-      kmin=0.0,
+      kmin=1.5,
   )
 
   # Un seul graphique avec les deux courbes superposées
@@ -111,7 +111,7 @@ if __name__ == "__main__":
   )
   plt.xlabel("Temps t")
   plt.ylabel("Quantité (masse / ressource)")
-  plt.title("Évolution conjointe de la masse totale et de la ressource")
+  plt.title("Masse totale et ressource avec seuil kmin = 1,5")
   plt.legend()
   plt.grid()
   plt.show()
