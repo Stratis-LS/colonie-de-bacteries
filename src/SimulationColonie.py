@@ -1,4 +1,4 @@
-from Import import np, plt 
+from Import import np, plt, tck
 
 def simulation_colonie(T1, T2, lambda_):
     temps1 = [0]
@@ -31,19 +31,24 @@ def simulation_colonie(T1, T2, lambda_):
     divisions2.append(N) 
     
     fig, axes = plt.subplots(1,2, figsize=(11, 7)) 
+
+    axes[0].yaxis.set_major_formatter(tck.FuncFormatter(lambda v, _: f"{v/1e6:g}"))
     axes[0].step(temps1, divisions1, where="post")
     axes[0].set_xlabel("Temps t")
-    axes[0].set_ylabel("Nombre de divisions N(t)")
+    axes[0].set_ylabel("Nombre de divisions N(t) -- (millions)")
     axes[0].set_title(f"Croissance de la colonie (T = {T1})")
     axes[0].grid()
+
     axes[1].step(temps2, divisions2, where="post")
     axes[1].set_xlabel("Temps t")
     axes[1].set_ylabel("Nombre de divisions N(t)")
     axes[1].set_title(f"Croissance de la colonie (T = {T2})")
     axes[1].grid()
+
     plt.tight_layout()
     plt.show()
     
+# Simulation
 lambda_ = 1.0
 T1 = 15
 T2 = 3

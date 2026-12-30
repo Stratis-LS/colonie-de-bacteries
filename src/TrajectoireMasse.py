@@ -1,4 +1,4 @@
-from Import import np, plt 
+from Import import np, plt
 
 def trajectoire_masse(T, lam, X0):
     t = 0.0

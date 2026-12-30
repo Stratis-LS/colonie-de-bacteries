@@ -1,6 +1,5 @@
 from Import import np, plt
 
-
 def simuler_nb_divisions(T, lambda_):
   t = 0.0
   N = 0
@@ -11,7 +10,6 @@ def simuler_nb_divisions(T, lambda_):
       break
     N += 1
   return N
-
 
 lambda_ = 1.0
 T = 5.0

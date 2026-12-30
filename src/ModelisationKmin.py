@@ -1,8 +1,6 @@
 from Import import np, plt
 
 def _simuler_cellule_kmin(T, lam, X0, kmin, dt_attente=None):
-  """Simule une cellule avec croissance linéaire (pente 1) et division par 2
-  uniquement si la masse courante est >= kmin."""
   t = 0.0
   x = float(X0)
   temps = [t]
@@ -38,8 +36,6 @@ def _simuler_cellule_kmin(T, lam, X0, kmin, dt_attente=None):
 
 
 def _simuler_colonie_kmin(T, lam, X0, kmin):
-  """Simule la masse totale d'une colonie où seules les cellules de masse >= kmin
-  sont éligibles à la subdivision (avec conservation de masse)."""
   cellules = [float(X0)]
   t = 0.0
   temps = [0.0]
@@ -78,8 +74,6 @@ def _simuler_colonie_kmin(T, lam, X0, kmin):
 
 
 def _masse_sur_grille_kmin(instants, X0, grille, kmin):
-  """Évalue la masse d'une cellule sur une grille en suivant des instants de division
-  proposés, avec subdivision par 2 uniquement si la masse >= kmin."""
   masse = float(X0)
   dernier = 0.0
   i = 0
@@ -111,15 +105,7 @@ def _instants_division(T, lam):
   return temps
 
 
-def modelisations_avec_kmin(
-    kmin=1.5, lambda_=1.0, X0=1.0, x_couple=1.0, y_couple=4.0, T=8.0
-):
-  """Exécute et affiche les 3 modélisations principales avec seuil de masse kmin
-  avant subdivision :
-    1) Trajectoire d'une cellule
-    2) Masse totale de la colonie
-    3) Couplage de deux cellules (X_t, Y_t) et leur écart
-    """
+def modelisations_avec_kmin(kmin=1.5, lambda_=1.0, X0=1.0, x_couple=1.0, y_couple=4.0, T=8.0):
   # 1. Trajectoire d'une cellule avec seuil kmin
   t_cell, m_cell = _simuler_cellule_kmin(T, lambda_, X0, kmin)
   plt.figure(figsize=(11, 7))
@@ -155,8 +141,8 @@ def modelisations_avec_kmin(
 
   fig, axes = plt.subplots(1, 2, figsize=(14, 6))
 
-  axes[0].plot(grille, X, label=f"X_t (X_0 = {x_couple})")
-  axes[0].plot(grille, Y, label=f"Y_t (Y_0 = {y_couple})")
+  axes[0].plot(grille, X, label=f"Xt (X0 = {x_couple})")
+  axes[0].plot(grille, Y, label=f"Yt (Y0 = {y_couple})")
   axes[0].axhline(
       kmin, color="red", linestyle="--", label=f"Seuil kmin = {kmin}"
   )
@@ -168,8 +154,8 @@ def modelisations_avec_kmin(
 
   axes[1].plot(grille, np.abs(X - Y))
   axes[1].set_xlabel("Temps t")
-  axes[1].set_ylabel("|X_t - Y_t|")
-  axes[1].set_title("3b. Écart |X_t - Y_t| avec seuil kmin")
+  axes[1].set_ylabel("|Xt - Yt|")
+  axes[1].set_title("3b. Écart |Xt - Yt| avec seuil kmin")
   axes[1].grid()
 
   plt.tight_layout()
@@ -181,8 +167,5 @@ def modelisations_avec_kmin(
       "couplage": (grille, X, Y),
   }
 
-if __name__ == "__main__":
-  np.random.seed(2026)
-  modelisations_avec_kmin(
-      kmin=1.5, lambda_=1.0, X0=1.0, x_couple=1.0, y_couple=4.0, T=8.0
-  )
+np.random.seed(2026)
+modelisations_avec_kmin(kmin=1.5, lambda_=1.0, X0=1.0, x_couple=1.0, y_couple=4.0, T=8.0)

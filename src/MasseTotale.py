@@ -1,6 +1,5 @@
 from Import import np, plt
 
-
 def simulation_masse_totale(T, lambda_, X0):
   cellules = [X0]
   t = 0.0

@@ -1,16 +1,14 @@
 from Import import np, plt
 
-
 def simulation_masse_ressources(
     T, lambda_, X0, R0, K_R=1.0, conso=1.0, kmin=0.0
 ):
   """Simule la masse totale d'une colonie et l'épuisement d'une ressource R_t.
-
     - R_t : ressource disponible (initialement R0 >= 0).
     - K_R : constante de demi-saturation (facteur d'efficacité R / (K_R + R)).
     - conso : quantité de ressource consommée par unité de croissance de masse.
     - kmin : masse minimale optionnelle pour qu'une cellule puisse se diviser (0.0 = sans seuil).
-    """
+  """
   cellules = [float(X0)]
   R = float(R0)
   t = 0.0
@@ -82,36 +80,34 @@ def simulation_masse_ressources(
   )
 
 
-if __name__ == "__main__":
-  lambda_ = 1.0
-  X0 = 1.0
-  R0 = 8.0
-  K_R = 2.0
-  conso = 1.0
-  T = 10.0
-  np.random.seed(2026)
+lambda_ = 1.0
+X0 = 1.0
+R0 = 8.0
+K_R = 2.0
+conso = 1.0
+T = 10.0
+np.random.seed(2026)
 
-  temps, masses, ress, pop = simulation_masse_ressources(
-      T=T,
-      lambda_=lambda_,
-      X0=X0,
-      R0=R0,
-      K_R=K_R,
-      conso=conso,
-      kmin=1.5,
-  )
+temps, masses, ress, pop = simulation_masse_ressources(
+    T=T,
+    lambda_=lambda_,
+    X0=X0,
+    R0=R0,
+    K_R=K_R,
+    conso=conso,
+    kmin=1.5,
+)
 
-  # Un seul graphique avec les deux courbes superposées
-  plt.figure(figsize=(11, 7))
-  plt.plot(
-      temps, masses, marker="o", markersize=3, label="Masse totale M(t)"
-  )
-  plt.plot(
-      temps, ress, color="tab:orange", linestyle="--", label="Ressource R(t)"
-  )
-  plt.xlabel("Temps t")
-  plt.ylabel("Quantité (masse / ressource)")
-  plt.title("Masse totale et ressource avec seuil kmin = 1,5")
-  plt.legend()
-  plt.grid()
-  plt.show()
+plt.figure(figsize=(11, 7))
+plt.plot(
+    temps, masses, marker="o", markersize=3, label="Masse totale M(t)"
+)
+plt.plot(
+    temps, ress, color="tab:orange", linestyle="--", label="Ressource R(t)"
+)
+plt.xlabel("Temps t")
+plt.ylabel("Quantité (masse / ressource)")
+plt.title("Masse totale et ressource avec seuil kmin = 1,5")
+plt.legend()
+plt.grid()
+plt.show()

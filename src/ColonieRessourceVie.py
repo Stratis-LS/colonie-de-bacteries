@@ -1,7 +1,5 @@
 from dataclasses import dataclass
-import os
-import numpy as np
-import matplotlib.pyplot as plt
+from Import import np, plt
 
 
 @dataclass
@@ -13,7 +11,7 @@ class Cellule:
 
 
 def tirer_duree_vie(tau, k=10):
-    """Loi Gamma de moyenne tau (tau = None : cellule immortelle)."""
+    #Loi Gamma de moyenne tau (tau = None : cellule immortelle).
     return np.inf if tau is None else np.random.gamma(k, tau / k)
 
 
@@ -76,15 +74,9 @@ def tracer(resultat, titre, fichier):
         axe.grid()
     fig.suptitle(titre)
     fig.tight_layout()
-    fig.savefig(fichier, dpi=200)
 
-
-if __name__ == "__main__":
-    os.makedirs("figures", exist_ok=True)
-    np.random.seed(2026)
-    tracer(simuler(tau=None), "Ressources limitées et seuil kmin",
-           "figures/ressources.png")
-    np.random.seed(2026)
-    tracer(simuler(tau=4.0), "Seuil kmin, durée de vie et recyclage",
-           "figures/vie_recyclage.png")
-    plt.show()
+np.random.seed(2026)
+tracer(simuler(tau=None), "Ressources limitées et seuil kmin", "figures/ressources.png")
+np.random.seed(2026)
+tracer(simuler(tau=4.0), "Seuil kmin, durée de vie et recyclage", "figures/vie_recyclage.png")
+plt.show()
